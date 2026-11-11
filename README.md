@@ -12,12 +12,15 @@ Test set: 100 held-out episodes (seeds 10000-10099), 365 days each. PPO is the m
 | Policy | Mean cost | Service level | PPO cost minus policy cost (95% CI) |
 |---|---|---|---|
 | **PPO** (5 seeds) | **44,561** (std 51 across seeds) | 93.7% | n/a |
+| OR-Tools CP-SAT rolling horizon* | 44,735 | 97% | -175 ± 83 |
+| EOQ (continuous review) | 47,286 | 94% | -2,725 (see note) |
 | (s,S), best cost | 46,582 | 88% | -2,021 ± 231 |
 | Fixed reorder, best cost | 46,717 | 87% | -2,156 ± 242 |
 | (s,S), ≈95% service | 47,388 | 94% | -2,828 ± 157 |
 | Fixed reorder, ≈95% service | 47,184 | 96% | -2,623 ± 112 |
 
-- PPO is 4-6% cheaper than every tuned baseline, including baselines tuned to a similar service level.
+- PPO is 4-6% cheaper than every tuned rule-based baseline (including those tuned to a similar service level) and about 5.8% cheaper than EOQ.
+- \*The CP-SAT optimizer (`src/baselines_extra.py`) is the strongest comparator: PPO is only 0.4% cheaper (statistically significant, but practically small), and CP-SAT reaches a higher service level (97% vs 93.7%). CP-SAT is given the true expected-demand curve and mean lead times, which PPO must learn from experience, so this is a comparison against an informed optimizer, not a like-for-like learner. EOQ difference is unpaired-mean based; per-seed CI not computed.
 - At matched service against (s,S) ≈95%, stockout cost is about the same (4.6k vs 4.3k) but holding cost is less than half (4.2k vs 9.0k).
 - Results are consistent across 5 PPO seeds (per-seed mean cost 44.5k-44.6k).
 - A classical emergency rule (switch to the fastest supplier when stock is critical) did not improve on plain (s,S) in this environment.
@@ -89,7 +92,9 @@ Figures are in [`final/figures/`](final/figures/).
 ## Repository layout
 
 ```
-src/        supply_env.py, evaluation.py, baselines.py, train_ppo.py, baseline_params.json
+src/        supply_env.py, evaluation.py, baselines.py, baselines_extra.py (EOQ, CP-SAT), forecast.py (LightGBM),
+            continuous.py (SAC action wrapper), train_ppo.py, train_variants.py (forecast-PPO, SAC), baseline_params.json
+app/        dashboard.py  (Streamlit: `streamlit run app/dashboard.py`)
 final/      validation logs, test and robustness CSVs, mechanism analysis, figures/
 notebooks/  Colab notebook used to run all experiments
 ```
