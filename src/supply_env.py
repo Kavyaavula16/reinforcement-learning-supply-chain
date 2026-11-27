@@ -16,7 +16,8 @@ class SupplyChainEnv(gym.Env):
 
     def __init__(self, suppliers=None, horizon=365, base_demand=20.0, season_amp=0.3,
                  order_levels=(0, 10, 20, 40), hold_cost=0.5, stockout_cost=10.0,
-                 fixed_order_cost=10.0, init_inventory=60, max_inventory=300, hist_len=7):
+                 fixed_order_cost=10.0, init_inventory=60, max_inventory=300, hist_len=7,
+                 price=12.0):
         super().__init__()
         self.sup = suppliers if suppliers is not None else DEFAULT_SUPPLIERS
         self.n = len(self.sup)
@@ -26,6 +27,7 @@ class SupplyChainEnv(gym.Env):
         self.fixed_order_cost = fixed_order_cost
         self.init_inventory, self.max_inventory = init_inventory, max_inventory
         self.hist_len = hist_len
+        self.price = price  # selling price per unit; only used for the profit metric
         # Stress-test hooks (used later for robustness experiments)
         self.demand_multiplier = lambda t: 1.0
 
@@ -128,5 +130,6 @@ class SupplyChainEnv(gym.Env):
         info = dict(demand=demand, fulfilled=fulfilled, lost=lost, ordered=ordered,
                     rejected=rejected, received=received, overflow=overflow,
                     order_cost=order_cost, holding_cost=holding, stockout_cost=stockout,
-                    cost=cost, inventory=self.inventory)
+                    cost=cost, inventory=self.inventory,
+                    revenue=self.price * fulfilled)
         return self._obs(), -float(cost), terminated, truncated, info

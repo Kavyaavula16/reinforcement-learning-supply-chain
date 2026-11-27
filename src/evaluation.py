@@ -8,6 +8,7 @@ def run_episode(env, policy, seed):
     cost = demand = lost = fulfilled = stockout_days = steps = 0
     inv_sum = 0.0
     parts = np.zeros(3)
+    revenue = 0.0
     ordered = np.zeros(env.n)
     rejected = np.zeros(env.n)
     done = False
@@ -15,6 +16,7 @@ def run_episode(env, policy, seed):
         action = policy(env, obs)
         obs, r, term, trunc, info = env.step(action)
         cost += info["cost"]
+        revenue += info["revenue"]
         parts += [info["order_cost"], info["holding_cost"], info["stockout_cost"]]
         demand += info["demand"]
         lost += info["lost"]
@@ -33,6 +35,7 @@ def run_episode(env, policy, seed):
         stockout_freq=stockout_days / steps,
         turnover=fulfilled / avg_inv if avg_inv > 0 else np.nan,
         avg_inventory=avg_inv,
+        profit=revenue - cost,
         order_cost=parts[0],
         holding_cost=parts[1],
         stockout_cost=parts[2],
