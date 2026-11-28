@@ -33,7 +33,7 @@ def run(project, out="final/collapse.csv"):
             d = evaluate(env, pol, SEEDS); d["scenario"], d["policy"], d["train_seed"] = scen, name, -1
             rows.append(d)
         paths = sorted(p for p in glob.glob(f"{project}/**/final.zip", recursive=True)
-                       if "forecast" not in p and "sac" not in p)
+                       if "ppo_seed" in p)
         print("PPO models found:", paths)
         for k, p in enumerate(paths):
             m = PPO.load(p, device="cpu")
@@ -42,6 +42,7 @@ def run(project, out="final/collapse.csv"):
             rows.append(d)
     df = pd.concat(rows)
     df.to_csv(f"{project}/{out}", index=False)
-    g = df.groupby(["scenario", "policy"])[["cost", "service", "profit"]].mean().round(3)
+    cols = [c for c in ("cost", "service", "profit") if c in df.columns]
+    g = df.groupby(["scenario", "policy"])[cols].mean().round(3)
     print(g)
     return df
