@@ -1,4 +1,3 @@
-# reinforcement-learning-supply-chain
 # Reinforcement Learning for Autonomous Supply Chain Optimization
 
 MS course project (CSCI 6970) by Kavya Avula.
@@ -93,18 +92,49 @@ Figures are in [`final/figures/`](final/figures/).
 
 ```
 src/        supply_env.py, evaluation.py, baselines.py, baselines_extra.py (EOQ, CP-SAT), forecast.py (LightGBM),
-            continuous.py (SAC action wrapper), train_ppo.py, train_variants.py (forecast-PPO, SAC), baseline_params.json
+            continuous.py (SAC action wrapper), train_ppo.py, train_variants.py (forecast-PPO, SAC),
+            run_collapse.py, reproduce.py (command-line entry point), baseline_params.json
 app/        dashboard.py  (Streamlit: `streamlit run app/dashboard.py`)
 final/      validation logs, test and robustness CSVs, mechanism analysis, figures/
-notebooks/  Colab notebook used to run all experiments
+requirements.txt            all packages (training, evaluation, dashboard)
+requirements-dashboard.txt  minimal packages to run the dashboard only
 ```
-Trained models (`models/`) are not in the repo; they are produced by `src/train_ppo.py`.
+Trained model files (`.zip`) are not in the repo; they are produced by `python src/reproduce.py train` (see below). The experiments were originally run in Google Colab; the committed files in `final/` are those results.
 
-## Reproduce
+## Setup
 
-1. Open the notebook in Colab, mount Drive, and `pip install gymnasium stable-baselines3 tensorboard` (versions in `requirements.txt`; PyTorch is the Colab default, CPU).
-2. Tune baselines on seeds 0-9, then train PPO: `train(seed=s, total_steps=1_000_000, chunk=50_000, out_dir=...)` for s in 0..4.
-3. Evaluate all policies on test seeds 10000-10099 with `evaluation.evaluate`, then run the robustness scenarios.
+**Python:** 3.10 or newer (the experiments ran on Google Colab; the commands below were re-checked on Python 3.13 with current package versions). Python 3.15 is too new for some packages. Use 3.10 to 3.13.
+
+```bash
+git clone https://github.com/Kavyaavula16/reinforcement-learning-supply-chain
+cd reinforcement-learning-supply-chain
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt                       # everything
+# or, to run only the dashboard:
+pip install -r requirements-dashboard.txt
+```
+`requirements.txt` lists the versions used in Colab. If a pinned version is not available for your Python, install the same packages without the pins.
+
+## Run the dashboard (no training needed)
+
+```bash
+streamlit run app/dashboard.py        # opens http://localhost:8501
+```
+It reads the saved results in `final/`. Tabs: Test results, Robustness, Learning curves, Live baseline simulation. If `python` is not found on Windows, use `py -m streamlit run app/dashboard.py`.
+
+## Reproduce the experiments
+
+Run from the repository root. Outputs go to `runs/` so the committed results in `final/` are not overwritten.
+
+```bash
+python src/reproduce.py baselines --n-seeds 100          # tuned (s,S) / fixed-reorder rules and EOQ on test seeds 10000-10099
+python src/reproduce.py cpsat --n-seeds 10               # OR-Tools CP-SAT rolling horizon (slow: about 10 seconds per episode here)
+python src/reproduce.py train --seed 0 --steps 1000000   # one PPO agent, about 15-20 min on CPU (seeds 0-4 were used)
+python src/reproduce.py eval --model runs/ppo_seed0/final.zip --n-seeds 100
+```
+Checks: `baselines` on 100 seeds should give mean costs close to the table above (for example (s,S) best cost about 46.6k, EOQ about 47.3k). All randomness is seeded, so the baseline numbers repeat exactly. PPO results vary slightly with the training seed and PyTorch version (the five-seed mean was 44,561).
+
+The forecast-PPO and SAC variants (`src/train_variants.py`) and the demand-collapse scenario (`src/run_collapse.py`) are separate scripts; they were run in Colab, and their outputs are in `final/ppo_forecast_seed0/`, `final/sac_seed0/` and `final/collapse.csv`. The tuned baseline parameters are in `src/baseline_params.json` (tuned on seeds 0-9 with `baselines.grid_search`).
 
 ## References
 

@@ -12,3 +12,5 @@ models/
 logs/
 results/
 figures/
+runs/
+.venv/
